@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123d32">
+<meta name="description" content="Eazy Park 2.0 smart parking demo app">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Eazy Park 2.0</title>
+<style>
+:root{--green:#123d32;--mint:#e8f4ee;--bg:#f5f7f6;--ink:#17231f;--muted:#68756f;--line:#e1e8e4;--white:#fff;--red:#b83b3b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--green);color:white;padding:18px 18px 22px;border-radius:0 0 24px 24px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}.logo{width:38px;height:38px;border-radius:12px;background:#ffffff20;display:grid;place-items:center;font-size:21px}
+.sub{font-size:12px;color:#d4e4dc;margin-top:2px}.wrap{max-width:650px;margin:auto;padding:0 14px 90px}
+main{padding-top:16px}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 4px 18px #173a2910}
+h1{font-size:25px;margin:4px 0 5px}h2{font-size:18px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+input{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;font:inherit;background:white;color:var(--ink);margin:7px 0}
+button{border:0;border-radius:12px;padding:13px 15px;font:700 14px system-ui;cursor:pointer}
+.primary{background:var(--green);color:white;width:100%}.secondary{background:var(--mint);color:var(--green)}.danger{background:#fff0f0;color:var(--red)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.slot{border:1px solid var(--line);background:white;text-align:left;padding:14px;border-radius:14px}.slot.selected{border:2px solid #16834d;background:#f1faf4}.slot:disabled{opacity:.5;cursor:not-allowed}
+.slot strong{display:block;font-size:18px;margin:7px 0 2px}.status{font-size:12px;color:#16834d}.occupied{color:var(--red)}
+.pill{font-size:11px;font-weight:700;padding:5px 9px;border-radius:20px;background:var(--mint);color:var(--green)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffef;backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:3;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))}
+nav button{background:transparent;color:var(--muted);flex:1;max-width:160px;padding:9px 3px;font-size:12px}nav button.active{color:var(--green);background:var(--mint)}
+.stat{background:#f4f8f5;padding:14px;border-radius:14px}.stat b{display:block;font-size:25px;color:var(--green)}
+.qr{margin:12px auto;background:white;border:1px dashed #8da99a;border-radius:12px;width:170px;height:170px;display:grid;place-items:center;text-align:center;padding:16px;color:var(--green);font-weight:800}
+.hidden{display:none!important}.notice{background:#fff8e7;color:#765719;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+</style>
+</head>
+<body>
+<header><div class="wrap" style="padding-bottom:0"><div class="brand"><div class="logo">P</div><div>Eazy Park <span style="font-weight:400">2.0</span><div class="sub">SMART PARKING · POC APP</div></div><span class="pill" style="margin-left:auto">DEMO</span></div></div></header>
+<div class="wrap"><main id="app"></main><footer>Eazy Park 2.0 · Proof of Concept · Demo data only</footer></div>
+<nav id="nav">
+<button data-tab="explore" class="active">⌕<br>Explore</button>
+<button data-tab="booking">▣<br>Booking</button>
+<button data-tab="car">⌖<br>My Car</button>
+<button data-tab="owner">▦<br>Owner</button>
+</nav>
+<script>
+const slots=[{id:"B01",state:"Available"},{id:"B02",state:"Available"},{id:"B03",state:"Occupied"},{id:"B04",state:"Available"}];
+let selected="B02",tab="explore",locationName="Gachibowli, Hyderabad";
+let booking=JSON.parse(localStorage.getItem("eazyBooking")||"null");
+let vehicle=localStorage.getItem("eazyVehicle")||"TS 09 AB 1234";
+const app=document.getElementById("app");
+function save(){localStorage.setItem("eazyBooking",JSON.stringify(booking))}
+function render(){
+document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+if(tab==="explore") app.innerHTML=`
+<section><h1>Find your parking.</h1><div class="muted">Search a location and reserve your spot.</div>
+<div class="panel"><label class="muted">PARKING LOCATION</label><input id="loc" value="${escapeHtml(locationName)}"><button class="primary" id="search">Search parking</button></div>
+<div class="panel"><div class="row"><div><b>Eazy Park – Demo Facility</b><div class="muted">Gachibowli, Hyderabad</div></div><span class="pill">3 slots free</span></div><hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div class="row"><b>Basement 1 · Select a slot</b><span class="muted">₹40 / hour</span></div><div class="grid" style="margin-top:12px">${slots.map(s=>`<button class="slot ${selected===s.id?'selected':''}" data-slot="${s.id}" ${s.state==="Occupied"?'disabled':''}>🚗<strong>${s.id}</strong><span class="${s.state==='Occupied'?'occupied':'status'}">${s.state}</span></button>`).join("")}</div></div>
+<div class="panel"><div class="row"><b>Selected slot: ${selected}</b><b style="font-size:22px;color:var(--green)">₹40</b></div><p class="muted">Demo price for one hour.</p><button class="primary" id="book">Book this parking slot</button></div></section>`;
+if(tab==="booking") app.innerHTML=booking?`
+<div class="panel"><div class="pill">✓ BOOKING CONFIRMED · DEMO</div><h1 style="margin-top:12px">${booking.slot}</h1><div class="muted">Eazy Park – Demo Facility · Basement 1</div><div class="qr">EAZY PARK<br><div style="font-size:30px">▦ ▣ ▦<br>▣ ▦ ▣</div>DEMO CODE<br>${booking.code}</div><div class="notice">This is a visual demo confirmation, not a scannable QR ticket. Real QR generation and server-side validation will be added with the backend.</div><hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><div class="row"><span class="muted">Vehicle</span><b>${escapeHtml(vehicle)}</b></div><div class="row" style="margin-top:10px"><span class="muted">Duration</span><b>${booking.extended?'2 hours':'1 hour'}</b></div><div class="row" style="margin-top:10px"><span class="muted">Demo amount</span><b>₹${booking.extended?80:40}</b></div><button class="primary" id="toCar" style="margin-top:16px">Find my parked car</button><button class="secondary" id="cancel" style="width:100%;margin-top:8px">Cancel demo booking</button></div>`:
+`<div class="panel"><h2>No active booking</h2><p class="muted">Choose a parking slot to see your confirmation here.</p><button class="primary" id="find">Find parking</button></div>`;
+if(tab==="car") app.innerHTML=`<div class="panel"><h1>Find my parked car</h1>${booking?`<span class="pill">DEMO BOOKING ACTIVE</span><h1 style="font-size:34px;margin-top:14px">${booking.slot}</h1><div class="muted">Basement 1 · Row B · Eazy Park Demo Facility</div><div class="stat" style="margin-top:16px"><div class="muted">VEHICLE REGISTRATION</div><b>${escapeHtml(vehicle)}</b></div><button class="primary" id="route" style="margin-top:14px">Show route to my car</button><p id="routeText" class="muted"></p>`:`<p class="muted">No parked vehicle found. Complete a demo booking first.</p><button class="primary" id="find">Book a slot</button>`}<hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><label class="muted">VEHICLE REGISTRATION</label><input id="vehicle" value="${escapeHtml(vehicle)}"><button class="secondary" id="saveVehicle" style="width:100%">Save vehicle details</button></div>`;
+if(tab==="owner") app.innerHTML=`<h1>Owner dashboard</h1><p class="muted">Demo facility · Basement 1</p><div class="grid"><div class="stat"><b>3</b><span class="muted">Available slots</span></div><div class="stat"><b>1</b><span class="muted">Occupied slots</span></div><div class="stat"><b>4</b><span class="muted">Total slots</span></div><div class="stat"><b>₹40</b><span class="muted">Demo hourly rate</span></div></div><div class="panel"><h2>Slot monitoring</h2>${slots.map(s=>`<div class="row" style="padding:10px 0;border-bottom:1px solid var(--line)"><b>${s.id}</b><span class="pill" style="${s.state==='Occupied'?'background:#fff0f0;color:#b83b3b':''}">${s.state}</span></div>`).join("")}<p class="muted">This dashboard uses static sample occupancy. Real sensor readings and fault/unknown states are not connected yet.</p></div>`;
+wire();
+}
+function wire(){
+const on=(id,fn)=>{const el=document.getElementById(id);if(el)el.onclick=fn};
+on("search",()=>{locationName=document.getElementById("loc").value;alert("Demo results shown for "+locationName)});
+document.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{selected=b.dataset.slot;render()});
+on("book",()=>{booking={slot:selected,code:"EP"+Date.now().toString().slice(-8),extended:false};save();tab="booking";render()});
+on("find",()=>{tab="explore";render()});on("toCar",()=>{tab="car";render()});
+on("cancel",()=>{if(confirm("Cancel this demo booking?")){booking=null;save();render()}});
+on("route",()=>{document.getElementById("routeText").textContent="Demo route: Basement 1 → Row B → "+booking.slot});
+on("saveVehicle",()=>{vehicle=document.getElementById("vehicle").value.trim()||vehicle;localStorage.setItem("eazyVehicle",vehicle);render();alert("Vehicle details saved on this device.")});
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+if("serviceWorker" in navigator) window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+render();
+</script>
+</body></html>
